@@ -22,10 +22,10 @@ services:
       depends_on: [dind]
       networks: [ci]
   
-  volumes:
+volumes:
     jenkins_home:
     docker_cache:
   
-  networks:
+networks:
     ci:
   
