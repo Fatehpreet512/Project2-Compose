@@ -1,31 +1,38 @@
+version: '3.8'
+
 services:
-    dind:
-      image: docker:24-dind                 # Docker daemon in a container
-      privileged: true                      # DinD ko docker cmds allow
-      command: ["--host=tcp://0.0.0.0:2375","--storage-driver=overlay2"]
-      ports:
-        - "2375:2375"                       # Docker daemon (no TLS) - internal use only
-      volumes:
-        - docker_cache:/var/lib/docker      # Layer cache
-      networks: [ci]
-  
-    jenkins:
-      image: jenkins/jenkins:lts            # Jenkins master
-      user: root
-      environment:
-        - DOCKER_HOST=tcp://dind:2375       # Jenkins -> DinD
-      ports:
-        - "8080:8080"                       # Jenkins UI
-        - "50000:50000"                     # JNLP
-      volumes:
-        - jenkins_home:/var/jenkins_home    # Jenkins data
-      depends_on: [dind]
-      networks: [ci]
-  
+  dind:
+    image: docker:24-dind
+    container_name: project2-compose-dind-1
+    privileged: true
+    environment:
+      DOCKER_TLS_CERTDIR: ""   # Disable TLS for simplicity
+    command: ["--host=tcp://0.0.0.0:2375","--storage-driver=overlay2"]
+    ports:
+      - "2375:2375"
+    volumes:
+      - docker_cache:/var/lib/docker
+      - jenkins_home:/var/jenkins_home    # 👈 share Jenkins home with DinD
+    networks: [ci]
+
+  jenkins:
+    image: jenkins/jenkins:lts
+    container_name: project2-compose-jenkins-1
+    user: root
+    environment:
+      - DOCKER_HOST=tcp://dind:2375
+    ports:
+      - "8080:8080"     # Jenkins UI
+      - "50000:50000"   # JNLP agent port
+    volumes:
+      - jenkins_home:/var/jenkins_home    # Jenkins home
+    depends_on:
+      - dind
+    networks: [ci]
+
 volumes:
-    jenkins_home:
-    docker_cache:
-  
+  jenkins_home:
+  docker_cache:
+
 networks:
-    ci:
-  
+  ci:
