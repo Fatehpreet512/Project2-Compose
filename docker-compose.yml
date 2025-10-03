@@ -2,37 +2,37 @@ version: '3.8'
 
 services:
   dind:
-    image: docker:24-dind
-    container_name: project2-compose-dind-1
+    image: docker:24-dind # Use the actual Docker-in-Docker image
+    container_name: project2-compose-dind-1   # Container name for DinD
     privileged: true
     environment:
-      DOCKER_TLS_CERTDIR: ""   # Disable TLS for simplicity
-    command: ["--host=tcp://0.0.0.0:2375","--storage-driver=overlay2"]
+      DOCKER_TLS_CERTDIR: ""    # Disable TLS for simplicity
+    command: ["--host=tcp://0.0.0.0:2375","--storage-driver=overlay2"]    # Expose Docker API on port 2375 and use overlay2 storage driver
     ports:
       - "2375:2375"
     volumes:
-      - docker_cache:/var/lib/docker
-      - jenkins_home:/var/jenkins_home    # 👈 share Jenkins home with DinD
-    networks: [ci]
+      - docker_cache:/var/lib/docker  # Cache Docker layers for faster builds
+      - jenkins_home:/var/jenkins_home  # Share Jenkins home directory with DinD
+    networks: [ci]                      # Connect to custom 'ci' network
 
   jenkins:
-    image: jenkins/jenkins:lts
-    container_name: project2-compose-jenkins-1
+    image: jenkins/jenkins:lts      # Use latest Jenkins image
+    container_name: project2-compose-jenkins-1  # Container name for Jenkins
     user: root
     environment:
-      - DOCKER_HOST=tcp://dind:2375
+      - DOCKER_HOST=tcp://dind:2375        # Point Jenkins to Docker-in-Docker service
     ports:
-      - "8080:8080"     # Jenkins UI
-      - "50000:50000"   # JNLP agent port
+      - "8080:8080"    
+      - "50000:50000" 
     volumes:
-      - jenkins_home:/var/jenkins_home    # Jenkins home
+      - jenkins_home:/var/jenkins_home      # Persist Jenkins data (jobs, plugins, configs)
     depends_on:
-      - dind
-    networks: [ci]
+      - dind             # make sure DinD starts before Jenkins
+    networks: [ci]        # Connect to the same 'ci' network
 
 volumes:
-  jenkins_home:
-  docker_cache:
+  jenkins_home:    # Stores Jenkins home data
+  docker_cache:    # Stores Docker image/layer cache
 
 networks:
-  ci:
+  ci:            # Isolated network for Jenkins and DinD
